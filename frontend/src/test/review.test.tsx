@@ -119,6 +119,8 @@ describe('the review queue', () => {
   it('opens the next payment after a verdict, and a double tap does not judge that one too', async () => {
     watchList(rows);
     const sent = watchReviews();
+    // The double-tap guard (700 ms) may still be on from a verdict in an earlier test, and would swallow the first key
+    await new Promise((resolve) => setTimeout(resolve, 750));
     renderApp('/app/queue');
     await screen.findByRole('region', { name: 'Your review' });
     await userEvent.keyboard('f');
