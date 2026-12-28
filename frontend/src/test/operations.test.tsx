@@ -2,135 +2,151 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { heading, renderApp, signIn } from './helpers';
 import { API, server } from './server';
-import { renderApp, signIn } from './helpers';
 
 afterEach(() => vi.restoreAllMocks());
 
 async function openOperations() {
   signIn('ADMIN', 'root');
-  renderApp();
-  await userEvent.click(await screen.findByRole('button', { name: 'Operations' }));
-  return screen.findByRole('region', { name: 'Operations' });
+  renderApp('/app/operations');
+  await heading('Operations');
 }
+const status = (over: object) => server.use(http.get(`${API}/api/admin/system-status`, () =>
+  HttpResponse.json({ database: 'UP', redis: 'UP', mlCircuit: 'CLOSED', outboxPending: 0, stuckPending: 0, stuckAfterSeconds: 120, checkedAt: '2026-11-05T10:00:00Z', ...over })));
+const check = async (name: string) => (await within(await screen.findByRole('region', { name: 'System status' })).findByText(name)).closest('li')!;
 
-describe('who sees the Operations tab', () => {
-  it('an analyst sees no tabs at all', async () => {
-    signIn('ANALYST', 'analyst');
-    renderApp();
-    await screen.findByText('acc-1');
-    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Operations' })).not.toBeInTheDocument();
+describe('who may see the admin pages', () => {
+  it.each(['/app/operations', '/app/test-payment'])('an analyst cannot open %s, and nothing admin-only is asked', async (path) => {
+    const asked = vi.fn();
+    server.use(http.get(`${API}/api/admin/*`, () => { asked(); return new HttpResponse(null, { status: 403 }); }));
+    signIn('ANALYST');
+    renderApp(path);
+    expect(await heading('This page is for admins')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Operations' })).not.toBeInTheDocument();
+    expect(asked).not.toHaveBeenCalled();
   });
 
-  it('an admin sees Dashboard and Operations and can switch between them', async () => {
-    const ops = await openOperations();
-    expect(ops).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Summary' })).not.toBeInTheDocument();     // the KPI cards belong to the dashboard
-    await userEvent.click(screen.getByRole('button', { name: 'Dashboard' }));
-    expect(await screen.findByRole('region', { name: 'Summary' })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Operations' })).not.toBeInTheDocument();
+  it('an admin finds them in the sidebar', async () => {
+    signIn('ADMIN', 'root');
+    renderApp();
+    await userEvent.click(await screen.findByRole('link', { name: 'Operations' }));
+    expect(await heading('Operations')).toBeInTheDocument();
   });
 });
 
 describe('system status', () => {
   it('shows each dependency and backlog', async () => {
-    const ops = await openOperations();
-    expect(await within(ops).findByText('Database')).toBeInTheDocument();
-    expect(within(ops).getAllByText('UP')).toHaveLength(2);                                 // database and Redis
-    expect(within(ops).getByText('CLOSED')).toBeInTheDocument();
-    expect(within(ops).getByText('Stuck PENDING')).toBeInTheDocument();
+    await openOperations();
+    expect(await check('Database')).toHaveTextContent('Up');
+    expect(await check('Redis')).toHaveTextContent('Up');
+    expect(await check('ML scoring')).toHaveTextContent('In use');
+    expect(await check('Stuck payments')).toHaveTextContent('0');
   });
 
-  it('flags a down dependency, an open ML circuit and stuck transactions', async () => {
-    server.use(http.get(`${API}/api/admin/system-status`, () =>
-      HttpResponse.json({ database: 'UP', redis: 'DOWN', mlCircuit: 'OPEN', outboxPending: 250, stuckPending: 4, stuckAfterSeconds: 120, checkedAt: '2026-11-05T10:00:00Z' })));
-    const ops = await openOperations();
-    expect(await within(ops).findByText('DOWN')).toBeInTheDocument();
-    expect(within(ops).getByText('OPEN')).toBeInTheDocument();
-    expect(within(ops).getByText('Rules only for now')).toBeInTheDocument();
-    expect(within(ops).getByText('250')).toBeInTheDocument();
-    expect(within(ops).getByText('4 stuck')).toBeInTheDocument();
+  it('flags what is down, here and under the bell', async () => {
+    status({ redis: 'DOWN', mlCircuit: 'OPEN', outboxPending: 250, stuckPending: 4 });
+    await openOperations();
+    expect(await check('Redis')).toHaveClass('check-bad');
+    expect(await check('ML scoring')).toHaveTextContent('Paused');
+    expect(await check('Waiting to be sent')).toHaveClass('check-warn');
+    expect(await check('Stuck payments')).toHaveTextContent('4');
+    await userEvent.click(screen.getByRole('button', { name: /Notifications/ }));
+    expect(screen.getByRole('link', { name: /Redis is down/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /4 payments stuck/ })).toBeInTheDocument();
   });
 
-  it('shows an error when the status cannot be read, without breaking the rest of the tab', async () => {
+  it('does not call an unreadable count zero', async () => {
+    status({ outboxPending: null, stuckPending: null });
+    await openOperations();
+    expect(await check('Stuck payments')).toHaveTextContent('Unknown');
+    expect(await check('Waiting to be sent')).toHaveClass('check-bad');
+  });
+
+  it('shows an error when the status cannot be read, without breaking the rest of the page', async () => {
     server.use(http.get(`${API}/api/admin/system-status`, () => new HttpResponse('nope', { status: 500 })));
-    const ops = await openOperations();
-    expect(await within(ops).findByText(/Could not read the system status/)).toBeInTheDocument();
-    expect(within(ops).getByRole('button', { name: 'Re-drive stuck transactions' })).toBeInTheDocument();
+    await openOperations();
+    expect(await screen.findByText('The system status could not be read.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send again' })).toBeInTheDocument();
   });
 });
 
-describe('re-drive', () => {
-  it('re-drives with the default 120 seconds and reports the result', async () => {
-    let query = '';
+describe('sending stuck payments again', () => {
+  const watch = () => {
+    const queries: URLSearchParams[] = [];
     server.use(http.post(`${API}/api/admin/transactions/redrive-pending`, ({ request }) => {
-      query = new URL(request.url).search;
+      queries.push(new URL(request.url).searchParams);
       return HttpResponse.json({ requeued: 3, skipped: 1 });
     }));
-    const ops = await openOperations();
-    await userEvent.click(await within(ops).findByRole('button', { name: 'Re-drive stuck transactions' }));
-    expect((await within(ops).findAllByText('Re-queued 3, skipped 1')).length).toBeGreaterThan(0);
-    expect(query).toContain('olderThanSeconds=120');
+    return queries;
+  };
+
+  it('uses 120 seconds unless told otherwise, and reports the result', async () => {
+    const queries = watch();
+    await openOperations();
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect((await screen.findAllByText('3 payments sent again, 1 skipped.')).length).toBeGreaterThan(0);
+    expect(Object.fromEntries(queries[0])).toEqual({ olderThanSeconds: '120', limit: '500' });
   });
 
-  it('uses the number of seconds the admin typed', async () => {
-    let query = '';
-    server.use(http.post(`${API}/api/admin/transactions/redrive-pending`, ({ request }) => {
-      query = new URL(request.url).search;
-      return HttpResponse.json({ requeued: 0, skipped: 0 });
-    }));
-    const ops = await openOperations();
-    const input = await within(ops).findByLabelText('Older than (seconds)');
-    await userEvent.clear(input);
-    await userEvent.type(input, '0');
-    await userEvent.click(within(ops).getByRole('button', { name: 'Re-drive stuck transactions' }));
-    await waitFor(() => expect(query).toContain('olderThanSeconds=0'));
+  it('uses the numbers the admin typed, and refuses impossible ones', async () => {
+    const queries = watch();
+    await openOperations();
+    const limit = screen.getByLabelText('At most (payments)');
+    await userEvent.clear(limit);
+    await userEvent.type(limit, '9000');
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(screen.getByText('A whole number from 1 to 5000')).toBeInTheDocument();
+    expect(queries).toHaveLength(0);
+    await userEvent.clear(limit);
+    await userEvent.type(limit, '10');
+    await userEvent.clear(screen.getByLabelText('Pending for (seconds)'));
+    await userEvent.type(screen.getByLabelText('Pending for (seconds)'), '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    await waitFor(() => expect(queries.map((q) => Object.fromEntries(q))).toEqual([{ olderThanSeconds: '0', limit: '10' }]));
   });
 
   it('shows the error when the call fails', async () => {
     server.use(http.post(`${API}/api/admin/transactions/redrive-pending`, () => new HttpResponse('boom', { status: 500 })));
-    const ops = await openOperations();
-    await userEvent.click(await within(ops).findByRole('button', { name: 'Re-drive stuck transactions' }));
-    expect(await within(ops).findByRole('alert')).toHaveTextContent(/500/);
+    await openOperations();
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Nothing was sent. The server answered 500');
   });
 });
 
-describe('dead-letter topic', () => {
-  it('says so when nothing has failed', async () => {
-    const ops = await openOperations();
-    expect(await within(ops).findByText(/No dead-lettered events/)).toBeInTheDocument();
+describe('messages that failed', () => {
+  it('says so when there are none', async () => {
+    await openOperations();
+    expect(await screen.findByText('No message has failed.')).toBeInTheDocument();
   });
 
-  it('lists the causes and the recent events', async () => {
+  it('lists the causes and the recent messages', async () => {
     server.use(http.get(`${API}/api/admin/dlq/summary`, () => HttpResponse.json({
       totalMessages: 7,
-      recentByException: { 'org.springframework.data.redis.RedisConnectionFailureException': 5, 'java.lang.IllegalArgumentException': 2 },
+      recentByException: { 'java.lang.IllegalArgumentException': 2, 'org.springframework.data.redis.RedisConnectionFailureException': 5 },
       recent: [{ partition: 1, offset: 42, timestamp: '2026-11-05T09:00:00Z', key: 'acc-9', exception: 'java.lang.IllegalArgumentException' }],
     })));
-    const ops = await openOperations();
-    expect(await within(ops).findByText('7 event(s)')).toBeInTheDocument();
-    expect(within(ops).getByText('RedisConnectionFailureException ×5')).toBeInTheDocument();
-    expect(within(ops).getByText('acc-9')).toBeInTheDocument();
-    expect(within(ops).getByText('IllegalArgumentException', { selector: 'td' })).toBeInTheDocument();
+    await openOperations();
+    expect(await screen.findByText(/7 messages in total. Recent causes: RedisConnectionFailureException \(5\), IllegalArgumentException \(2\)/)).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'acc-9' }).closest('tr')).toHaveTextContent(/IllegalArgumentException.*42/);
   });
 
-  it('explains when the topic cannot be read (Kafka down)', async () => {
+  it('explains when they cannot be read (Kafka down)', async () => {
     server.use(http.get(`${API}/api/admin/dlq/summary`, () => new HttpResponse('nope', { status: 500 })));
-    const ops = await openOperations();
-    expect(await within(ops).findByText(/is Kafka up\?/)).toBeInTheDocument();
+    await openOperations();
+    expect(await screen.findByText(/Is Kafka running\?/)).toBeInTheDocument();
   });
 });
 
-describe('training data export', () => {
-  it('downloads the labels as a JSON file', async () => {
+describe('training data', () => {
+  it('downloads the verdicts as a JSON file', async () => {
     const create = vi.fn(() => 'blob:fake');
     const revoke = vi.fn();
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const ops = await openOperations();
-    await userEvent.click(await within(ops).findByRole('button', { name: /Download labelled data/ }));
-    expect(await screen.findByText('Exported 2 labelled rows')).toBeInTheDocument();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await openOperations();
+    await userEvent.click(screen.getByRole('button', { name: 'Download verdicts' }));
+    expect(await screen.findByText('Downloaded 2 labelled payments')).toBeInTheDocument();
     expect(create).toHaveBeenCalledOnce();
     expect(click).toHaveBeenCalledOnce();
     expect(revoke).toHaveBeenCalledWith('blob:fake');

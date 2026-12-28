@@ -2,10 +2,12 @@
 // Trade-off (also in docs/security-notes): any script running on the page can read sessionStorage, so an
 // XSS bug would expose the token. The alternative, an httpOnly cookie, would need CSRF protection instead.
 // Storage can be unavailable (private windows, blocked cookies), so every access is wrapped.
+import type { Role } from '../types';
+
 export interface Session {
   accessToken: string;
   username: string;
-  role: 'ANALYST' | 'ADMIN';
+  role: Role;
   expiresAt: number; // epoch milliseconds
 }
 
@@ -42,7 +44,7 @@ export function clearSession(): void {
   }
 }
 
-// api.ts calls this when the server answers 401; the AuthProvider listens and shows the login page.
+// api.ts calls this when the server answers 401; the AuthProvider listens and ends the session.
 type Listener = () => void;
 const listeners = new Set<Listener>();
 export const onUnauthorized = (fn: Listener) => {

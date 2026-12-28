@@ -10,14 +10,15 @@ feeds their verdicts back into retraining the model.
 > **Status:** all 13 planned phases are complete (API, Kafka pipeline with outbox, Redis features, rules, ML service, decision policy,
 > dashboard, feedback loop, reliability and observability, security, testing and performance, Docker and CI, documentation).
 
-![The analyst dashboard](docs/images/dashboard.png)
+![The landing page](docs/images/landing.png)
+![The overview an analyst starts from](docs/images/dashboard.png)
 
-<details><summary>More screenshots: sign-in with demo accounts, dark theme, details drawer</summary>
+<details><summary>More screenshots: sign-in, review queue, one payment, operations</summary>
 
 ![Sign-in page with one-click demo accounts](docs/images/login.png)
-![Dark theme](docs/images/dashboard-dark.png)
-![Admin-only Operations tab](docs/images/operations.png)
-![Transaction details drawer](docs/images/drawer.png)
+![Review queue](docs/images/queue.png)
+![One payment and why it was blocked](docs/images/payment.png)
+![Admin-only Operations page](docs/images/operations.png)
 
 </details>
 
@@ -27,7 +28,7 @@ feeds their verdicts back into retraining the model.
 - **Hybrid decision policy**: rules plus an ML score, versioned, never blocking on ML alone, every decision with reason codes and a stored snapshot of its inputs.
 - **Optional ML** behind a timeout and circuit breaker: if the ML service dies, decisions continue with rules only.
 - **Feedback loop**: analyst labels, retraining, a promotion gate (a new model is only used if it beats the old one), hot reload, score calibration.
-- **Reliability tools**: retries, a dead-letter topic, a re-drive endpoint for stuck transactions, graceful shutdown, and an admin-only **Operations** tab (live dependency status, dead-letter viewer, one-click re-drive, training-data export).
+- **Reliability tools**: retries, a dead-letter topic, a re-drive endpoint for stuck transactions, graceful shutdown, and an admin-only **Operations** page (live dependency status, dead-letter viewer, one-click re-drive, training-data export).
 - **Observability**: Prometheus metrics, a Grafana dashboard as code, 12 alert rules with runbooks, and nine failure drills that were actually run.
 - **Security**: login with roles, JWT, API key for ingestion, token-protected ML service, protected metrics.
 - **Tests and measurements**: coverage gates, a Redis-outage recovery test, Java/Python contract tests, frontend and end-to-end tests, k6 load tests with before/after numbers.
@@ -38,7 +39,7 @@ feeds their verdicts back into retraining the model.
 |---|---|
 | Backend | Java 21, Spring Boot 3.5, Spring Kafka, Spring Security (JWT), JPA, Flyway, Micrometer |
 | ML service | Python 3.12, FastAPI, scikit-learn (Isolation Forest, gradient boosting) |
-| Frontend | React, TypeScript, Vite (served by nginx) |
+| Frontend | React, TypeScript, Vite, three.js, GSAP (served by nginx) |
 | Data and messaging | PostgreSQL 16, Redis 7, Kafka 3.8 (KRaft) |
 | Observability | Prometheus, Grafana |
 | Quality | JUnit, Testcontainers, pytest, Vitest, Playwright, k6, JaCoCo, promtool |
@@ -58,7 +59,7 @@ Then open:
 
 | What | URL | Login |
 |---|---|---|
-| Analyst dashboard | http://localhost:8081 | click **Sign in as Analyst** or **Admin** on the login page (the demo credentials are listed there) |
+| Website and console | http://localhost:8081 | **Get started**, then **Demo analyst** or **Demo admin** on the sign-in page |
 | Grafana | http://localhost:3000 | `admin` and `GRAFANA_ADMIN_PASSWORD` |
 | Prometheus alerts | http://localhost:9090/alerts | none |
 | API docs (Swagger UI) | http://localhost:8080/swagger-ui/index.html | none |
@@ -78,9 +79,9 @@ outbox relay, the ML circuit breaker, retraining and monitoring. The flow chart 
 │ React dashboard, served by nginx (:8081)   │        │ A payment system or the seed script        │
 │ (Vite on :5173 when developing)            │        │ POST /api/transactions                     │
 │ Sign in as Analyst or Admin (JWT)          │        │ X-API-Key + Idempotency-Key headers        │
-│ Charts, list, details, reviews             │        │ (a service key, not a person's login)      │
-│ Admin only: the Operations tab             │        │                                            │
-│ Light and dark theme                       │        │                                            │
+│ Landing page, overview, queue, payments    │        │ (a service key, not a person's login)      │
+│ Admin only: Operations, Test payment       │        │                                            │
+│ Works from phone to desktop                │        │                                            │
 └────────────────────────────────────────────┘        └────────────────────────────────────────────┘
                       │ /api + JWT                                           │ API key
                       ▼                                                      ▼
@@ -93,8 +94,8 @@ outbox relay, the ML circuit breaker, retraining and monitoring. The flow chart 
 │  │ GET  /api/transactions  search, filters     │ │ POST re-drive of stuck PENDING payments     │ │
 │  │ GET  summary, trend, one payment            │ │ GET  dead-letter summary, system status     │ │
 │  │ POST review (reviewer = logged-in user)     │ │                                             │ │
-│  │ POST /api/auth/login, GET /api/auth/me      │ │ Shown in the dashboard as the               │ │
-│  │ GET  /api/feedback/stats, models, registry  │ │ Operations tab                              │ │
+│  │ POST /api/auth/login, GET /api/auth/me      │ │ Shown in the console on the                 │ │
+│  │ GET  /api/feedback/stats, models, registry  │ │ Operations page                             │ │
 │  └─────────────────────────────────────────────┘ └─────────────────────────────────────────────┘ │
 │                                                                                                  │
 │  ┌ Transaction service ─────────────────────┐      ┌ Outbox relay ────────────────────────────┐  │
@@ -177,7 +178,7 @@ Details: [docs/feedback-loop.md](docs/feedback-loop.md).
 | | Analyst | Admin |
 |---|---|---|
 | Dashboard, charts, details, reviews, model feedback | Yes | Yes |
-| **Operations** tab: system status, dead-letter viewer, re-drive, training-data export | No | Yes |
+| **Operations** page: system status, failed messages, re-drive, training-data export; **Test payment** page | No | Yes |
 
 The tab is hidden for analysts, and the endpoints behind it answer `403` to them as well (tested), so hiding is only a convenience.
 
@@ -256,7 +257,7 @@ FraudGuard/
 │       │   │   │   ├── PageResponseDTO.java                         # Paged list envelope
 │       │   │   │   ├── ReviewResponseDTO.java                       # One review in the history
 │       │   │   │   ├── RuleHit.java                                 # One fired rule: code, score, reason
-│       │   │   │   ├── SystemStatusDTO.java                         # Operations tab status snapshot
+│       │   │   │   ├── SystemStatusDTO.java                         # Status snapshot for the Operations page
 │       │   │   │   ├── TransactionDetailDTO.java                    # Transaction, inputs snapshot, review history
 │       │   │   │   ├── TransactionEvent.java                        # Kafka event payload
 │       │   │   │   ├── TransactionRequestDTO.java                   # Ingestion body (validated)
@@ -320,7 +321,7 @@ FraudGuard/
 │       │   │       ├── OutboxRelay.java                             # Publishes outbox rows to Kafka in batches
 │       │   │       ├── RedriveService.java                          # Re-queues transactions stuck in PENDING
 │       │   │       ├── StuckPendingMetrics.java                     # Stuck-PENDING gauge
-│       │   │       ├── SystemStatusService.java                     # Dependency health for the Operations tab
+│       │   │       ├── SystemStatusService.java                     # Dependency health for the Operations page
 │       │   │       ├── TransactionCacheService.java                 # Velocity features in Redis (Lua script)
 │       │   │       ├── TransactionEventConsumer.java                # Kafka consumer: features, ML, rules, decision, metrics
 │       │   │       ├── TransactionService.java                      # Service interface
@@ -413,19 +414,22 @@ FraudGuard/
 │   │
 │   └── images/                                                      # Screenshots used in the README and docs
 │       ├── api-docs.png                                             # Swagger UI
-│       ├── dashboard-dark.png                                       # Dashboard, dark theme
-│       ├── dashboard.png                                            # Dashboard, light theme
-│       ├── drawer.png                                               # Transaction details drawer
+│       ├── dashboard-dark.png                                       # The earlier interface, no longer used
+│       ├── dashboard.png                                            # Overview
+│       ├── drawer.png                                               # The earlier interface, no longer used
 │       ├── grafana.png                                              # Grafana dashboard
+│       ├── landing.png                                              # Landing page
 │       ├── login.png                                                # Sign-in page with demo accounts
-│       └── operations.png                                           # Admin-only Operations tab
+│       ├── operations.png                                           # Admin-only Operations page
+│       ├── payment.png                                              # One payment
+│       └── queue.png                                                # Review queue
 │
-├── frontend/                                                        # React + TypeScript + Vite dashboard
+├── frontend/                                                        # React + TypeScript + Vite website and console
 │   ├── .dockerignore                                                # Files kept out of the Docker build
 │   ├── .gitignore                                                   # Frontend-specific ignores
 │   ├── Dockerfile                                                   # Build, then nginx (non-root)
 │   ├── eslint.config.js                                             # Lint rules
-│   ├── index.html                                                   # Page shell; applies the saved theme before first paint
+│   ├── index.html                                                   # Page shell
 │   ├── nginx.conf                                                   # Serves the app, proxies /api to the backend
 │   ├── package-lock.json                                            # Exact dependency versions
 │   ├── package.json                                                 # Scripts and dependencies
@@ -436,7 +440,7 @@ FraudGuard/
 │   ├── tsconfig.node.json                                           # TypeScript settings (build tooling)
 │   ├── vite.config.ts                                               # Vite and Vitest settings
 │   ├── e2e/                                                         # Playwright browser tests (real stack)
-│   │   └── smoke.e2e.ts                                             # Analyst review flow; admin Operations tab
+│   │   └── smoke.e2e.ts                                             # Analyst review flow; admin Operations page
 │   │
 │   ├── public/                                                      # Static files
 │   │   ├── favicon.svg                                              # Browser tab icon
@@ -444,68 +448,126 @@ FraudGuard/
 │   │
 │   ├── scripts/                                                     # Command-line helpers
 │   │   ├── seed-demo.mjs                                            # Sends demo transactions (npm run seed)
-│   │   └── take-screenshots.mjs                                     # Takes the README screenshots
+│   │   ├── share.mjs                                                # Temporary public link to the running app (npm run share)
+│   │   └── take-screenshots.mjs                                     # Takes the screenshots for the README and landing page
 │   │
-│   └── src/                                                         # Dashboard source
-│       ├── App.tsx                                                  # Layout, tabs, details drawer, toast
-│       ├── feedbackTypes.ts                                         # Shapes of the feedback endpoints
-│       ├── index.css                                                # Styles: light and dark themes, animations
-│       ├── main.tsx                                                 # App entry: providers and login gate
+│   └── src/                                                         # Frontend source
+│       ├── App.tsx                                                  # Providers around the router
+│       ├── main.tsx                                                 # App entry
+│       ├── routes.tsx                                               # Every page and who may open it; each page loads on demand
 │       ├── types.ts                                                 # Shapes of the backend's JSON
+│       ├── assets/                                                  # Images
+│       │   └── preview/                                             # Screenshots of the app shown on the landing page
+│       │
 │       ├── auth/                                                    # Login state
 │       │   ├── authContext.ts                                       # Login context definition
-│       │   ├── AuthGate.tsx                                         # Shows the login page until signed in
-│       │   ├── AuthProvider.tsx                                     # Login, logout, 401 handling
+│       │   ├── AuthProvider.tsx                                     # Sign in, sign out, 401 handling
 │       │   ├── demo.ts                                              # One-click demo accounts (demo only)
+│       │   ├── guards.tsx                                           # Pages that need a session, or the ADMIN role
 │       │   ├── session.ts                                           # Token kept in sessionStorage
 │       │   └── useAuth.ts                                           # Hook to read the login state
 │       │
 │       ├── components/                                              # UI components
-│       │   ├── DecisionInputs.tsx                                   # Shows the stored inputs snapshot
-│       │   ├── DetailPanel.tsx                                      # Transaction details (inside the drawer)
-│       │   ├── Drawer.tsx                                           # Slide-in panel (Esc closes)
-│       │   ├── FeedbackPanel.tsx                                    # Model feedback card
-│       │   ├── Filters.tsx                                          # Search and filter bar
-│       │   ├── Icons.tsx                                            # Inline SVG icons
-│       │   ├── Insights.tsx                                         # The three chart cards
-│       │   ├── LoginPage.tsx                                        # Sign-in page with demo accounts
-│       │   ├── OperationsView.tsx                                   # Admin tab: status, re-drive, dead letters, export
-│       │   ├── Pagination.tsx                                       # Page controls
-│       │   ├── ReviewActions.tsx                                    # Review buttons and note box
-│       │   ├── StatusBadge.tsx                                      # Decision and review pills
-│       │   ├── SummaryHeader.tsx                                    # Top bar, tabs, KPI cards
-│       │   ├── ThemeToggle.tsx                                      # Sun/moon button
-│       │   ├── Toast.tsx                                            # Short confirmation message
-│       │   ├── TransactionTable.tsx                                 # The transaction list
-│       │   └── charts/                                              # Hand-built SVG charts
-│       │       ├── BarList.tsx                                      # Horizontal bars
-│       │       ├── DonutChart.tsx                                   # Ring chart
-│       │       └── TrendChart.tsx                                   # Activity columns per hour
+│       │   ├── Logo.tsx                                             # The logo
+│       │   ├── charts/                                              # Hand-built SVG charts
+│       │   │   ├── AmountChart.tsx                                  # Payments of one account over time
+│       │   │   ├── BarList.tsx                                      # Horizontal bars
+│       │   │   ├── DecisionBar.tsx                                  # All payments in one bar, split by decision
+│       │   │   ├── scale.ts                                         # Round numbers for an axis
+│       │   │   └── TrendChart.tsx                                   # Columns per hour, also as a table
+│       │   │
+│       │   ├── orb/                                                 # The 3D orb (three.js)
+│       │   │   ├── OrbCanvas.tsx                                    # Loads the orb after the page is up
+│       │   │   ├── orbScene.ts                                      # Scene, movement, quality levels
+│       │   │   ├── OrbStill.tsx                                     # Drawn stand-in without WebGL
+│       │   │   └── shaders.ts                                       # GLSL for the waves and the light
+│       │   │
+│       │   ├── transaction/                                         # One payment
+│       │   │   ├── Behaviour.tsx                                    # What the account had been doing
+│       │   │   ├── keys.ts                                          # Names for the stored inputs
+│       │   │   ├── PolicyTable.tsx                                  # How rules and ML were combined
+│       │   │   ├── ReviewPanel.tsx                                  # Verdict buttons, note, history
+│       │   │   ├── Scores.tsx                                       # Both scores against their limits
+│       │   │   ├── Snapshot.tsx                                     # The stored inputs of the decision
+│       │   │   ├── TransactionTable.tsx                             # The list of payments
+│       │   │   └── TransactionView.tsx                              # Everything about one payment
+│       │   │
+│       │   └── ui/                                                  # Small shared parts
+│       │       ├── Controls.tsx                                     # Field, segmented choice, switch
+│       │       ├── Pagination.tsx                                   # Page controls
+│       │       ├── States.tsx                                       # Notes, errors, empty and loading states
+│       │       ├── Status.tsx                                       # Decision and verdict labels
+│       │       ├── toastContext.ts                                  # Hook to show a short message
+│       │       └── Toasts.tsx                                       # Short confirmation messages
 │       │
-│       ├── hooks/                                                   # Data loading
-│       │   ├── useCountUp.ts                                        # Animated counting numbers
-│       │   ├── useFeedback.ts                                       # Loads the feedback endpoints
-│       │   ├── useSummary.ts                                        # Loads the header counts
-│       │   ├── useTransactionDetail.ts                              # Loads one transaction
-│       │   ├── useTransactions.ts                                   # Loads the transaction list
-│       │   └── useTrend.ts                                          # Loads the activity chart data
+│       ├── layout/                                                  # The frame around the app pages
+│       │   ├── AlertsMenu.tsx                                       # Notifications under the bell
+│       │   ├── AppShell.tsx                                         # Sidebar, top bar, breadcrumbs
+│       │   ├── Backdrop.tsx                                         # The quiet moving lines behind the pages
+│       │   ├── GlobalSearch.tsx                                     # Finds an account or a payment by ID
+│       │   ├── nav.ts                                               # Entries of the sidebar
+│       │   ├── Sidebar.tsx                                          # Navigation; a drawer on small screens
+│       │   ├── useAlerts.ts                                         # Works out what needs a person
+│       │   └── UserMenu.tsx                                         # Account menu
 │       │
-│       ├── lib/                                                     # API calls and formatting
+│       ├── lib/                                                     # API calls and helpers
 │       │   ├── api.ts                                               # All backend calls (adds the bearer token)
-│       │   ├── feedbackApi.ts                                       # Feedback endpoint calls
-│       │   └── format.ts                                            # Money, date and risk helpers
+│       │   ├── format.ts                                            # Money, dates, shares
+│       │   ├── labels.ts                                            # Words for the backend's codes
+│       │   ├── policy.ts                                            # policy-v1 in the browser, for the landing page
+│       │   ├── preferences.ts                                       # Settings kept in this browser
+│       │   ├── sheen.ts                                             # Light on the glass that follows the pointer
+│       │   ├── shortcuts.ts                                         # Single-key shortcuts
+│       │   ├── store.ts                                             # A small shared value
+│       │   ├── useApi.ts                                            # Loading, caching, refreshing
+│       │   ├── useDismiss.ts                                        # Closes menus on Esc and outside clicks
+│       │   └── usePolling.ts                                        # How often pages refresh
 │       │
-│       ├── test/                                                    # Vitest tests with a fake API (MSW)
-│       │   ├── auth.test.tsx                                        # Login, session, 401, logout
-│       │   ├── dashboard.test.tsx                                   # List, filters, paging, details, review, model feedback
-│       │   ├── helpers.tsx                                          # Renders the app signed in
-│       │   ├── operations.test.tsx                                  # Operations tab and who sees it
-│       │   ├── server.ts                                            # Fake API (MSW)
-│       │   ├── setup.ts                                             # Test setup
-│       │   └── ui.test.tsx                                          # Demo accounts, theme, drawer, charts
+│       ├── pages/                                                   # One file per page
+│       │   ├── NotFound.tsx                                         # Unknown address, or a page that crashed
+│       │   ├── SignIn.tsx                                           # Sign-in page with demo accounts
+│       │   ├── app/                                                 # Behind the login
+│       │   │   ├── Account.tsx                                      # One account
+│       │   │   ├── Model.tsx                                        # Model feedback
+│       │   │   ├── Operations.tsx                                   # Admin: status, stuck payments, failed messages, export
+│       │   │   ├── Overview.tsx                                     # Start page
+│       │   │   ├── Queue.tsx                                        # Review queue
+│       │   │   ├── Settings.tsx                                     # Profile, session, preferences
+│       │   │   ├── TestPayment.tsx                                  # Admin: send one payment through the API
+│       │   │   ├── TransactionPage.tsx                              # One payment
+│       │   │   └── Transactions.tsx                                 # Search and filters
+│       │   │
+│       │   └── landing/                                             # The public page
+│       │       ├── content.ts                                       # Texts
+│       │       ├── Landing.tsx                                      # The page
+│       │       ├── Preview.tsx                                      # Screenshots of the console
+│       │       ├── Sequence.tsx                                     # One payment, step by step
+│       │       ├── Simulator.tsx                                    # Try the policy
+│       │       └── useLandingMotion.ts                              # Scrolling and the way of the orb
 │       │
-│       └── theme/
-│           └── theme.ts                                             # Light/dark switch
+│       ├── styles/                                                  # CSS
+│       │   ├── base.css                                             # Colours, type, buttons, glass
+│       │   ├── data.css                                             # Tables, charts, fields, states
+│       │   ├── landing.css                                          # Landing page
+│       │   ├── pages.css                                            # App pages
+│       │   ├── public.css                                           # Sign-in and not-found pages
+│       │   ├── shell.css                                            # Sidebar and top bar
+│       │   └── transaction.css                                      # One payment
+│       │
+│       └── test/                                                    # Vitest tests with a fake API (MSW)
+│           ├── auth.test.tsx                                        # Sign-in, session, 401, sign-out, demo accounts
+│           ├── helpers.tsx                                          # Opens the app at an address
+│           ├── landing.test.tsx                                     # Links, policy examples, preview
+│           ├── model.test.tsx                                       # Model feedback
+│           ├── operations.test.tsx                                  # Admin pages and who may open them
+│           ├── overview.test.tsx                                    # Start page and notifications
+│           ├── policy.test.ts                                       # Browser policy equals the backend's settings
+│           ├── review.test.tsx                                      # One payment, verdicts, queue, keys
+│           ├── server.ts                                            # Fake API (MSW)
+│           ├── settings.test.tsx                                    # Preferences that really change something
+│           ├── setup.ts                                             # Test setup
+│           ├── test-payment.test.tsx                                # Sending a payment
+│           └── transactions.test.tsx                                # List, filters, paging, account, search
 │
 ├── infra/                                                           # Infrastructure as code
 │   ├── .gitkeep                                                     # Keeps the folder in git

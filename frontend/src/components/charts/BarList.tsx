@@ -1,26 +1,22 @@
-import { useEffect, useState } from 'react';
-import type { Segment } from './DonutChart';
+import { formatNumber } from '../../lib/format';
 
-// Horizontal bars, one per item, scaled to the largest value. The bars grow in on first render.
-export function BarList({ items }: { items: Segment[] }) {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
+export interface BarItem {
+  key: string;
+  label: string;
+  value: number;
+  hint?: string;
+}
 
+// Ranked horizontal bars in one colour: the length is the whole message
+export function BarList({ items }: { items: BarItem[] }) {
+  const max = Math.max(...items.map((i) => i.value), 1);
   return (
-    <ul className="bars">
+    <ul className="bar-list">
       {items.map((item) => (
-        <li key={item.label}>
-          <div className="bar-head">
-            <span>{item.label}</span>
-            <strong>{item.value.toLocaleString('en-IN')}</strong>
-          </div>
-          <div className="bar-track">
-            <div className="bar-fill" style={{ width: shown ? `${(item.value / max) * 100}%` : '0%', background: item.color }} />
-          </div>
+        <li key={item.key} title={item.hint}>
+          <span className="bar-label">{item.label}</span>
+          <span className="bar-value num">{formatNumber(item.value)}</span>
+          <span className="bar-track"><span style={{ width: `${(item.value / max) * 100}%` }} /></span>
         </li>
       ))}
     </ul>

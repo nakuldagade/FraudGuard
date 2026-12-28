@@ -24,7 +24,7 @@ Java 21 is required: with newer JDKs Lombok fails to compile (`java -version` fi
 | Backend (JaCoCo) | 94.6% | `mvn verify` fails below 70% overall, or below 85% in `com.fraudguard.rules` and `com.fraudguard.decision` |
 | ML service `app/` (pytest-cov) | 95% | `pytest` fails below 85% |
 | ML service `training/` | 42% to 84% per script | not gated: these are command-line scripts, only their core logic is tested |
-| Frontend (Vitest, v8) | 93.5% | not gated yet |
+| Frontend (Vitest, v8) | 77% (the 3D scene and the scroll effects do not run in jsdom) | not gated yet |
 
 The backend report is `backend/target/site/jacoco/index.html` after `mvn verify`.
 
@@ -51,16 +51,21 @@ side always sends real booleans.
 
 ## Frontend tests
 
-Component tests (`src/test/*.test.tsx`) render the real app behind the real login gate and answer `fetch` with MSW:
-login success, wrong password, rate limit, bearer token on requests, 401 sending the user back to login, logout, one-click demo accounts, the light/dark theme, the details drawer (opens on click, closes with the button and Esc), the KPI cards and charts, table
-rendering and errors, the status filter and account search reaching the backend, paging, opening the detail, submitting a
-review **without** a reviewer name, and the Model feedback panel (labels, ML service down, registry mismatch, promotions).
-The Playwright tests (`e2e/smoke.e2e.ts`) do two real passes: wrong password, login, filter, open a row, submit a review; and an admin sees the Operations tab with live status while an analyst does not.
+Component tests (`src/test/*.test.tsx`) open the real app at an address, with its real routes and guards, and answer `fetch` with MSW:
+
+- **Sign-in and session:** wrong password, rate limit, server unreachable, return to the page asked for, bearer token, a 401 ending the session, sign-out clearing the data of the previous person, demo accounts.
+- **Payments:** the list, filters reaching the backend, validation, paging, one account, the search box, a payment that does not exist, one that is still pending.
+- **Reviews:** a verdict **without** a reviewer name, a failed save keeping the note, the queue moving on by itself, the keys, and a double tap not judging the next payment.
+- **Model feedback and admin pages:** thresholds, ML service down, registry mismatch, who may open them, status, re-drive, failed messages, export, test payment.
+- **Landing page:** every link has a target, and the policy examples get the decision they should.
+- **Policy in the browser:** `policy.test.ts` runs the same 15 combinations as the backend's test and compares its limits with `application.yml` and `retrain.py`.
+
+The Playwright tests (`e2e/smoke.e2e.ts`) do two real passes: from the landing page through a wrong password, sign-in, filters and one payment to a saved verdict; and an admin sees live status on the Operations page while an analyst cannot open it.
 They log in four times, and the login endpoint allows 5 attempts a minute per IP, so wait a minute between runs.
 
 ## Known gaps
 
-- No browser tests beyond the one smoke test; no accessibility or visual tests.
+- No browser tests beyond the two smoke tests; no automated accessibility or visual tests.
 - Kafka and Redis outages are tested on single containers; there is no multi-broker or network-partition test.
 - Load tests run on a laptop (see [performance.md](performance.md)).
 - The frontend has no coverage gate.

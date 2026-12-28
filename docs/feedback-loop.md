@@ -111,7 +111,7 @@ chronological split.
 **Rollback:** set `"active"` in `ml-service/models/registry.json` back to the previous version and call
 `/admin/reload` again. Rows scored in the meantime keep the version that actually scored them.
 
-The dashboard's **Model feedback** card shows label counts, how many transactions each model version
+The console's **Model feedback** page shows label counts, how many transactions each model version
 scored, which model is live, and the promotion history. It warns when the registry and the running
 service disagree, which means a promotion happened without a reload.
 

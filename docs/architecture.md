@@ -57,7 +57,7 @@ flowchart TB
 |---|---|
 | **Backend** | API, persistence, outbox, Kafka consumer, Redis features, rules, decision policy, auth, admin tools |
 | **ML service** | Scoring only (`POST /score`), model registry and hot reload, Prometheus metrics. Optional: the backend works without it |
-| **Frontend** | Analyst dashboard (login, list, filters, detail, review, model feedback card) |
+| **Frontend** | Landing page and console (sign-in, overview, review queue, payments, accounts, model feedback, admin pages) |
 | **PostgreSQL** | System of record: transactions, outbox, analyst reviews, users |
 | **Redis** | Recent-behaviour features per account (counts, averages, last device and country) |
 | **Kafka** | Decouples intake from processing. One broker locally |
@@ -174,7 +174,7 @@ Each row was tried for real; see the results in [observability.md](observability
 
 Three filter chains: `/actuator/**` (HTTP Basic, METRICS role; health is public), `/api/**` (stateless JWT; ingestion uses a
 service API key), everything else closed (apart from the API description and Swagger UI). Roles: `ANALYST` (review) and
-`ADMIN` (also training-data export and operator tools, shown in the dashboard's Operations tab). The ML service's `/score` and `/admin/*` need shared tokens. See
+`ADMIN` (also training-data export and operator tools, shown on the console's Operations page). The ML service's `/score` and `/admin/*` need shared tokens. See
 [ADR 0008](adr/0008-stateless-jwt.md) and the limitations in [observability.md](observability.md#limitations).
 
 ## ML model artifacts

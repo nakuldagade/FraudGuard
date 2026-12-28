@@ -15,11 +15,11 @@ export function getDemoAccounts(): DemoAccount[] {
   if (env.VITE_SHOW_DEMO_LOGINS === 'false') return [];
   const accounts: DemoAccount[] = [
     {
-      role: 'ANALYST', label: 'Analyst', blurb: 'Review transactions, charts, model feedback',
+      role: 'ANALYST', label: 'Analyst', blurb: 'Reviews payments and records verdicts',
       username: env.VITE_DEMO_ANALYST_USERNAME ?? '', password: env.VITE_DEMO_ANALYST_PASSWORD ?? '',
     },
     {
-      role: 'ADMIN', label: 'Admin', blurb: 'Everything an analyst can do, plus the Operations tab',
+      role: 'ADMIN', label: 'Admin', blurb: 'Also sees operations and recovery tools',
       username: env.VITE_DEMO_ADMIN_USERNAME ?? '', password: env.VITE_DEMO_ADMIN_PASSWORD ?? '',
     },
   ];

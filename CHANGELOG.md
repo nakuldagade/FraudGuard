@@ -21,6 +21,11 @@ Phases 10 and 11 and `git log` for the earlier phases.
   a details drawer that opens only when a transaction is selected, collapsible Model feedback card, toasts, skeleton loaders, a new sign-in page with
   one-click demo accounts for the Analyst and Admin roles (`SHOW_DEMO_LOGINS=false` hides them), and `GET /api/transactions/trend` for the activity chart.
 
+- **New website and console.** Replaces the dashboard described above; the backend and its API are unchanged. A landing page with a 3D orb and the
+  decision policy to try out, a sign-in page, and separate pages for the overview, review queue (`J`/`K` to move, `F`/`L`/`A` to judge), transactions,
+  one payment, one account, model feedback, settings, operations and test payments. Search by account or payment ID, notifications, filters kept in the
+  address, a drawer for phones, reduced motion. The interface is dark only. New dependencies: three.js, GSAP, Lenis, React Router, Lucide, Manrope.
+
 - **Admin Operations tab.** Tabs appear for admins only: live status of the database, Redis, ML circuit and backlogs (`GET /api/admin/system-status`), a dead-letter viewer, one-click re-drive of stuck transactions, and a training-data download. 3 backend tests (including analyst 403), 12 frontend tests and an end-to-end test.
 
 ### Changed

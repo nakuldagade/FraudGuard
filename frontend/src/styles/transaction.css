@@ -1,0 +1,96 @@
+/* One payment: the decision and its reasons on the left, the review on the right */
+.tx { container-type: inline-size; }
+.tx-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; margin-bottom: 14px; }
+.tx-head h1 { font-size: clamp(30px, 5cqi, 44px); font-weight: 600; letter-spacing: -0.035em; }
+.tx-states { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.tx-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.tx-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); min-width: 0; }
+.tx-main > section > h2 { font-size: 19px; margin-bottom: 14px; }
+.tx-main > section > h2 + p { margin: -6px 0 16px; max-width: 70ch; }
+.tx-why { font-size: 17.5px; line-height: 1.6; max-width: 66ch; text-wrap: pretty; margin-bottom: var(--s-6); }
+
+/* Narrow: the verdict comes right after the reason, the evidence below it */
+.tx .review { order: -1; }
+@container (max-width: 859px) {
+  .tx .review-actions { display: flex; flex-wrap: wrap; }
+  .tx .review-actions .btn { flex: 1 1 auto; }
+  .tx .review .input { min-height: 46px; height: 46px; }
+}
+@container (min-width: 860px) {
+  .tx-body { grid-template-columns: minmax(0, 1fr) 330px; gap: 52px; }
+  .tx .review { order: 0; }
+  .review { position: sticky; top: 92px; }
+}
+
+/* scores against their thresholds */
+.scores { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+.score-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+.score-head h3 { font-size: 15px; }
+.score-head strong { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.track-wrap { position: relative; padding-bottom: 35px; }
+.track { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: rgb(255 255 255 / 0.09); }
+.track-part { height: 100%; transform-origin: 0 50%; animation: grow-x 700ms var(--ease) both; }
+.track-marker { position: absolute; top: -3px; display: block; padding: 21px 0 0 8px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.track-marker i { position: absolute; left: 0; top: 0; width: 1.5px; height: 32px; background: var(--text-2); }
+.track-marker-before { padding: 21px 7px 0 0; transform: translateX(-100%); }
+.track-marker-before i { left: auto; right: 0; }
+
+.hits li { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; border-top: 1px solid var(--line); }
+.hits li:first-child { border-top: 0; padding-top: 0; }
+.hits li > span:first-child { display: grid; gap: 1px; }
+.hits strong { font-weight: 600; }
+.hits li > .num { font-size: 17px; font-weight: 650; }
+
+.copy-id { min-height: 28px; display: inline-flex; align-items: center; gap: 7px; font-weight: 550; color: var(--text); }
+.copy-id svg { color: var(--text-2); }
+.copy-id:hover svg { color: var(--mint); }
+
+.policy-scroll { overflow-x: auto; margin-inline: -4px; padding-inline: 4px; }
+.policy { min-width: 480px; font-size: 14px; border-collapse: separate; border-spacing: 4px; margin-left: -4px; }
+.policy th { font-weight: 550; color: var(--text-2); text-align: left; padding: 5px 12px; white-space: nowrap; }
+.policy tbody th { padding-left: 4px; }
+.policy tbody td { padding: 11px 12px; border-radius: 9px; background: rgb(255 255 255 / 0.028); }
+.policy tbody td .status { opacity: 0.62; transition: opacity var(--fast); }
+.policy .policy-on { background: rgb(110 231 183 / 0.13); box-shadow: inset 0 0 0 1.5px var(--mint); }
+.policy .policy-on .status { opacity: 1; }
+/* No room for icons: the words carry the decision */
+@container (max-width: 560px) {
+  .policy { min-width: 0; width: 100%; font-size: 13px; border-spacing: 3px; }
+  .policy th { padding: 4px 6px; white-space: normal; vertical-align: bottom; }
+  .policy tbody th { vertical-align: middle; }
+  .policy tbody td { padding: 10px 7px; }
+  .policy tbody td .status svg { display: none; }
+}
+
+.disclosure summary { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; color: var(--text-2); transition: color var(--fast); }
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary::before { content: ''; width: 7px; height: 7px; margin-right: 3px; border-right: 1.8px solid currentcolor; border-bottom: 1.8px solid currentcolor; transform: rotate(-45deg); transition: transform var(--fast); }
+.disclosure[open] summary::before { transform: rotate(45deg); }
+.disclosure summary:hover { color: var(--text); }
+.tree { font-size: 13.5px; }
+.disclosure > .tree { margin-top: 14px; }
+.tree > div { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 14px; padding: 6px 0; }
+.tree > div:has(> dd > .tree) { grid-template-columns: 1fr; gap: 2px; }
+.tree dt { color: var(--text-2); }
+.tree .tree { padding-left: 16px; border-left: 1px solid var(--line); margin: 3px 0 6px; }
+
+/* review */
+.review { padding: 22px; border-radius: var(--r-panel); display: grid; gap: 12px; }
+.review h2 { font-size: 19px; margin: 0; }
+.review > .muted { font-size: 14px; }
+.review h3 { font-size: 15px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.review strong { color: var(--text); font-weight: 600; }
+.review-actions { display: grid; gap: 8px; }
+.review-actions .btn { justify-content: flex-start; min-height: 45px; }
+.review-actions kbd { margin-left: auto; }
+.btn-fraud svg { color: var(--blocked); }
+.btn-legit svg { color: var(--approved); }
+.btn-look svg { color: var(--review); }
+.history { display: grid; gap: 16px; }
+.history li { position: relative; display: grid; gap: 1px; padding-left: 19px; font-size: 14px; }
+.history li::before { content: ''; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--review); }
+.history li:not(:last-child)::after { content: ''; position: absolute; left: 3.5px; top: 21px; bottom: -15px; width: 1px; background: var(--line-strong); }
+.history .history-confirm_fraud::before { background: var(--blocked); }
+.history .history-mark_legitimate::before { background: var(--approved); }
+.history p { margin-top: 5px; color: var(--text-2); }
+@media (hover: none) { .review-actions kbd { display: none; } }
