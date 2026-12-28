@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.dto.FeedbackStatsDTO;
 import com.fraudguard.dto.LabeledTransactionDTO;
 import com.fraudguard.entity.AnalystReview;

@@ -1,6 +1,6 @@
 package com.fraudguard.dto;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 
 // Everything the detail screen needs in one call.

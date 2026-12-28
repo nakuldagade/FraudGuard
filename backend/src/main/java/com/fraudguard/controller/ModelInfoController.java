@@ -3,7 +3,7 @@ package com.fraudguard.controller;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.fraudguard.dto.ModelUsageDTO;
 import com.fraudguard.service.ModelInfoService;
 import lombok.RequiredArgsConstructor;

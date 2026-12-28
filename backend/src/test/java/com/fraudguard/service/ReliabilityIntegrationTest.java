@@ -16,7 +16,7 @@ import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,7 +38,7 @@ class ReliabilityIntegrationTest {
     @Autowired KafkaTemplate<String, String> kafkaTemplate;
     @Autowired MeterRegistry metrics;
     @Autowired JdbcTemplate jdbc;
-    @Autowired com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+    @Autowired tools.jackson.databind.ObjectMapper objectMapper;
 
     @Test
     void stuckPendingTransactionGetsANewOutboxEventAndIsDecided() {

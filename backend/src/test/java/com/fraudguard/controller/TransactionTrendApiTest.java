@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.config.TestcontainersConfig;
 import com.fraudguard.entity.Transaction;
 import com.fraudguard.entity.TransactionStatus;
@@ -17,7 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
@@ -60,7 +60,7 @@ class TransactionTrendApiTest {
         assertThat(points).hasSize(6);
         Instant previous = null;
         for (JsonNode p : points) {
-            Instant hour = Instant.parse(p.get("hour").asText());
+            Instant hour = Instant.parse(p.get("hour").asString());
             if (previous != null) {
                 assertThat(hour).isEqualTo(previous.plusSeconds(3600));   // no gaps
             }

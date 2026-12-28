@@ -31,6 +31,9 @@ Phases 10 and 11 and `git log` for the earlier phases.
 ### Changed
 - ML model files, the registry and feedback exports are no longer tracked in git (the Docker build and `python training/train.py` create `isoforest-v1`).
 - Frontend port in Docker is 8081 (3000 is Grafana). `FRONTEND_PORT` in `.env.example` changed to match.
+- **Backend upgraded to Spring Boot 4.1** (Spring Framework 7, Spring Security 7, Kafka client 4.2, Tomcat 11, Jackson 3, Testcontainers 2). The free fixes
+  for the vulnerabilities the image scan reported exist only in these versions, so the scan now passes without exceptions and `.trivyignore` is gone.
+  API paths and data are unchanged; error bodies no longer spell out `"type": "about:blank"`, which is the standard's default.
 - ML dependencies updated: FastAPI 0.162 and Starlette 1.10 (older Starlette had known advisories), pytest 9.2.
 
 ### Fixed

@@ -1,4 +1,4 @@
-# Backend (Spring Boot 3.5, Java 21)
+# Backend (Spring Boot 4.1, Java 21)
 
 The API, the Kafka pipeline, the rules and decision policy, security and the admin tools. Overview: [../docs/architecture.md](../docs/architecture.md).
 

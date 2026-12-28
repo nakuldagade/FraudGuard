@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.config.TestcontainersConfig;
 import com.fraudguard.entity.Transaction;
 import com.fraudguard.entity.TransactionStatus;
@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -216,10 +216,10 @@ class SecurityApiTest {
     void loginReturnsATokenThatWorksEndToEnd() throws Exception {
         var ip = freshIp();
         var body = objectMapper.readTree(login("test-analyst", "test-analyst-password", ip));
-        assertThat(body.get("role").asText()).isEqualTo("ANALYST");
-        assertThat(body.get("username").asText()).isEqualTo("test-analyst");
+        assertThat(body.get("role").asString()).isEqualTo("ANALYST");
+        assertThat(body.get("username").asString()).isEqualTo("test-analyst");
         assertThat(body.get("expiresInSeconds").asLong()).isEqualTo(3600);
-        String token = body.get("accessToken").asText();
+        String token = body.get("accessToken").asString();
 
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -288,7 +288,7 @@ class SecurityApiTest {
         t = transactions.saveAndFlush(t);
 
         String token = objectMapper.readTree(login("test-oracle", "test-oracle-password", freshIp()))
-                .get("accessToken").asText();
+                .get("accessToken").asString();
         mvc.perform(post("/api/transactions/" + t.getId() + "/review").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"action\":\"MARK_LEGITIMATE\",\"reviewer\":\"someone-else\"}"))

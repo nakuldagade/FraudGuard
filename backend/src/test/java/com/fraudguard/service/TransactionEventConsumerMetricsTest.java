@@ -6,8 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.decision.Decision;
 import com.fraudguard.decision.DecisionEngine;
 import com.fraudguard.dto.TransactionEvent;
@@ -30,7 +29,7 @@ import org.junit.jupiter.api.Test;
 // No Spring, no Docker: the consumer is built by hand with mocks, and a SimpleMeterRegistry records the metrics.
 class TransactionEventConsumerMetricsTest {
 
-    private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper mapper = new ObjectMapper();
     private final TransactionRepository repository = mock(TransactionRepository.class);
     private final TransactionCacheService cache = mock(TransactionCacheService.class);
     private final RuleEngine rules = mock(RuleEngine.class);

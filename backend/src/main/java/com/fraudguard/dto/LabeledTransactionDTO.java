@@ -1,6 +1,6 @@
 package com.fraudguard.dto;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.fraudguard.entity.ReviewAction;
 import com.fraudguard.entity.TransactionStatus;
 import java.math.BigDecimal;

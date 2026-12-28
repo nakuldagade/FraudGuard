@@ -20,7 +20,9 @@ import org.junit.jupiter.api.Test;
 // No Spring, no Docker.
 class MlContractTest {
 
+    // The schema validator still works with Jackson 2 trees; the app itself uses Jackson 3, so its classes go through that one
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final tools.jackson.databind.ObjectMapper APP_MAPPER = new tools.jackson.databind.ObjectMapper();
     private static final JsonNode CONTRACT = load();
 
     private static JsonNode load() {
@@ -37,6 +39,15 @@ class MlContractTest {
         return JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(wrapper);
     }
 
+    // What the app would send, as a tree the validator understands
+    private static JsonNode sent(MlScoreRequest request) throws Exception {
+        return MAPPER.readTree(APP_MAPPER.writeValueAsString(request));
+    }
+
+    private static MlScoreResponse received(JsonNode json) {
+        return APP_MAPPER.readValue(json.toString(), MlScoreResponse.class);
+    }
+
     private static Set<String> names(JsonNode object) {
         Set<String> out = new HashSet<>();
         for (Iterator<String> it = object.fieldNames(); it.hasNext(); ) {
@@ -51,22 +62,22 @@ class MlContractTest {
 
     @Test
     void serialisedRequestValidatesAgainstTheContract() throws Exception {
-        JsonNode json = MAPPER.valueToTree(request(2619.96, 5L));
+        JsonNode json = sent(request(2619.96, 5L));
 
         assertThat(schema("ScoreRequest").validate(json)).isEmpty();
     }
 
     @Test
     void requestWithNoHistoryValidatesBecauseNullsAreAllowed() throws Exception {
-        JsonNode json = MAPPER.valueToTree(request(null, null));
+        JsonNode json = sent(request(null, null));
 
         assertThat(json.get("amount_z_score").isNull()).isTrue();   // sent as an explicit null, not omitted
         assertThat(schema("ScoreRequest").validate(json)).isEmpty();
     }
 
     @Test
-    void requestFieldNamesMatchTheContractExactly() {
-        Set<String> sent = names(MAPPER.valueToTree(request(1.0, 1L)));
+    void requestFieldNamesMatchTheContractExactly() throws Exception {
+        Set<String> sent = names(sent(request(1.0, 1L)));
 
         assertThat(sent).isEqualTo(names(CONTRACT.at("/$defs/ScoreRequest/properties")));
     }
@@ -77,7 +88,7 @@ class MlContractTest {
         assertThat(schema("ScoreRequest").validate(CONTRACT.at("/examples/requestFirstEverTransaction"))).isEmpty();
         assertThat(schema("ScoreResponse").validate(CONTRACT.at("/examples/response"))).isEmpty();
 
-        MlScoreResponse parsed = MAPPER.treeToValue(CONTRACT.at("/examples/response"), MlScoreResponse.class);
+        MlScoreResponse parsed = received(CONTRACT.at("/examples/response"));
         assertThat(parsed.transactionId()).isEqualTo("t-1");
         assertThat(parsed.anomalyScore()).isEqualTo(0.81);
         assertThat(parsed.modelVersion()).isEqualTo("isoforest-v1");
@@ -90,6 +101,6 @@ class MlContractTest {
                 "{\"transaction_id\":\"t\",\"anomaly_score\":0.2,\"model_version\":\"m\",\"feature_schema_version\":\"1\",\"new_field\":1}");
 
         assertThat(schema("ScoreResponse").validate(withExtra)).isEmpty();
-        assertThat(MAPPER.treeToValue(withExtra, MlScoreResponse.class).anomalyScore()).isEqualTo(0.2);
+        assertThat(received(withExtra).anomalyScore()).isEqualTo(0.2);
     }
 }

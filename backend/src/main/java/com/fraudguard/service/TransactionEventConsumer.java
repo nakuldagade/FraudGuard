@@ -1,7 +1,7 @@
 package com.fraudguard.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.config.KafkaConfig;
 import com.fraudguard.decision.Decision;
 import com.fraudguard.decision.DecisionEngine;
@@ -140,7 +140,7 @@ public class TransactionEventConsumer {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not serialize the decision inputs", e);
         }
     }
@@ -151,7 +151,7 @@ public class TransactionEventConsumer {
         TransactionEvent event;
         try {
             event = objectMapper.readValue(message, TransactionEvent.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Malformed event JSON", e);
         }
         if (event.eventId() == null || event.payload() == null || event.payload().transactionId() == null) {

@@ -12,8 +12,9 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
 
 # ---- run stage: JRE only, non-root ----
 FROM eclipse-temurin:21-jre
+# pebble: a service manager that comes with the base image. Nothing here uses it, and its Go libraries have known vulnerabilities.
 # apt-get upgrade: picks up security fixes for OS packages that are newer than the base image (the image scan flags them)
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* /usr/bin/pebble \
  && useradd --system --uid 10001 --no-create-home fraudguard
 WORKDIR /app
 # Layers ordered from least to most frequently changing, so a code change rebuilds only the last one

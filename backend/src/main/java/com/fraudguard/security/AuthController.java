@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -78,8 +79,10 @@ public class AuthController {
     @Operation(summary = "Who am I?", security = @SecurityRequirement(name = "bearerAuth"))
     @GetMapping("/me")
     public MeResponse me(Authentication authentication) {
-        String role = authentication.getAuthorities().stream()
-                .map(a -> a.getAuthority().replaceFirst("^ROLE_", "")).findFirst().orElse("");
+        // Only ROLE_ entries: Spring Security also adds how the person signed in (FACTOR_BEARER)
+        String role = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                .filter(a -> a != null && a.startsWith("ROLE_")).map(a -> a.substring("ROLE_".length()))
+                .findFirst().orElse("");
         return new MeResponse(authentication.getName(), role);
     }
 

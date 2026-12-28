@@ -37,7 +37,7 @@ feeds their verdicts back into retraining the model.
 
 | Area | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Kafka, Spring Security (JWT), JPA, Flyway, Micrometer |
+| Backend | Java 21, Spring Boot 4.1, Spring Kafka, Spring Security (JWT), JPA, Flyway, Micrometer |
 | ML service | Python 3.12, FastAPI, scikit-learn (Isolation Forest, gradient boosting) |
 | Frontend | React, TypeScript, Vite, three.js, GSAP (served by nginx) |
 | Data and messaging | PostgreSQL 16, Redis 7, Kafka 3.8 (KRaft) |

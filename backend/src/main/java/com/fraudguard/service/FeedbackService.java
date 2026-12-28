@@ -1,8 +1,8 @@
 package com.fraudguard.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.dto.FeedbackStatsDTO;
 import com.fraudguard.dto.LabeledTransactionDTO;
 import com.fraudguard.entity.AnalystReview;
@@ -103,7 +103,7 @@ public class FeedbackService {
         if (json == null || json.isBlank()) return null;
         try {
             return objectMapper.readTree(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;     // corrupt snapshot: skip this row instead of failing the whole export
         }
     }

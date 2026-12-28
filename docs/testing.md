@@ -21,7 +21,7 @@ Java 21 is required: with newer JDKs Lombok fails to compile (`java -version` fi
 
 | Part | Line coverage | Gate |
 |---|---|---|
-| Backend (JaCoCo) | 94.6% | `mvn verify` fails below 70% overall, or below 85% in `com.fraudguard.rules` and `com.fraudguard.decision` |
+| Backend (JaCoCo) | 94.3% | `mvn verify` fails below 70% overall, or below 85% in `com.fraudguard.rules` and `com.fraudguard.decision` |
 | ML service `app/` (pytest-cov) | 95% | `pytest` fails below 85% |
 | ML service `training/` | 42% to 84% per script | not gated: these are command-line scripts, only their core logic is tested |
 | Frontend (Vitest, v8) | 77% (the 3D scene and the scroll effects do not run in jsdom) | not gated yet |

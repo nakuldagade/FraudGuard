@@ -1,6 +1,6 @@
 package com.fraudguard.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.entity.Transaction;
 import com.fraudguard.entity.TransactionStatus;
 import com.fraudguard.repository.OutboxEventRepository;

@@ -1,8 +1,8 @@
 package com.fraudguard.entity;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.dto.RuleHit;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
@@ -25,7 +25,7 @@ public class RuleHitsConverter implements AttributeConverter<List<RuleHit>, Stri
         }
         try {
             return MAPPER.writeValueAsString(hits);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not store rule hits", e);
         }
     }
@@ -37,7 +37,7 @@ public class RuleHitsConverter implements AttributeConverter<List<RuleHit>, Stri
         }
         try {
             return MAPPER.readValue(json, HIT_LIST);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not read stored rule hits", e);
         }
     }

@@ -1,8 +1,8 @@
 package com.fraudguard.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.fraudguard.config.KafkaConfig;
 import com.fraudguard.dto.PageResponseDTO;
 import com.fraudguard.dto.ReviewResponseDTO;
@@ -222,7 +222,7 @@ public class TransactionServiceImpl implements TransactionService {
         }
         try {
             return objectMapper.readTree(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("stored decision inputs are not valid JSON: {}", e.getMessage());
             return null;
         }
@@ -251,7 +251,7 @@ public class TransactionServiceImpl implements TransactionService {
     private static String toJson(ObjectMapper objectMapper, TransactionEvent event) {
         try {
             return objectMapper.writeValueAsString(event);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Could not serialize event " + event.eventId(), e);
         }
     }
